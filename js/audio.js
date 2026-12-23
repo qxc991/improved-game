@@ -44,14 +44,17 @@ export class AudioEngine {
       return this;
     }
     for (const item of this.manifest.tracks) {
-      const a = new Audio(item.file); a.preload = 'auto'; a.loop = true; a.volume = 0; a.crossOrigin = null;
+      // BGM 不抢首屏带宽：进入页面只建对象，需要播放时再按需加载。
+      const a = new Audio(item.file); a.preload = 'none'; a.loop = true; a.volume = 0; a.crossOrigin = null;
       this.bgm.set(item.id, a); this.levels.set(`bgm:${item.id}`, 0); this.meta.set(`bgm:${item.id}`, item);
     }
     for (const item of this.manifest.ambience) {
-      const a = new Audio(item.file); a.preload = 'auto'; a.loop = true; a.volume = 0;
+      // 环境声同样按需加载，切到对应天气 / 地点时才拉取。
+      const a = new Audio(item.file); a.preload = 'none'; a.loop = true; a.volume = 0;
       this.amb.set(item.id, a); this.levels.set(`amb:${item.id}`, 0); this.meta.set(`amb:${item.id}`, item);
     }
     for (const item of this.manifest.sfx) {
+      // SFX 体积很小，保留自动预取，首击即响。
       const a = new Audio(item.file); a.preload = 'auto'; a.volume = 0;
       this.sfx.set(item.id, a);
     }
@@ -70,7 +73,9 @@ export class AudioEngine {
   start(zone = 'plaza') {
     if (!this.ready) return;
     this.unlocked = true; this.active = true; this.zone = zone;
-    for (const [id, a] of this.bgm) { if (id === zone) { a.play().catch(() => {}); } }
+    for (const [id, a] of this.bgm) {
+      if (id === zone) { a.preload = 'auto'; a.play().catch(() => {}); }
+    }
   }
   stop() {
     this.active = false;
@@ -128,7 +133,9 @@ export class AudioEngine {
       if (!a) continue;
       a.volume = Math.max(0, Math.min(1, lvl));
       if (target > 0.001) {
-        if (a.paused && this.unlocked) { a.play().catch(() => {}); }
+        // 这条音轨当前需要发声：放开预取并在已解锁时播放；未加载完也会由 play() 触发加载。
+        if (a.preload !== 'auto') a.preload = 'auto';
+        if (this.unlocked && a.paused) { a.play().catch(() => {}); }
       } else if (lvl < 0.002 && !a.paused) {
         // fade fully before pausing so there's never a click
         a.pause();
