@@ -1,0 +1,32 @@
+许可说明
+========
+
+《晴雨之间 · Between Sun & Rain》的源代码、原创文本、原创音乐与环境声、程序化生成的 3D 场景与角色、UI、内联 SVG 图标与立绘，均以 **MIT License** 发布，版权归 `Copyright (c) 2026 qxc991`。
+
+第三方字体与库（Three.js、LXGW WenKai、Cormorant Garamond 及仅用于开发的依赖）不在本许可范围内，遵循各自的许可；详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。字体许可原文位于 [assets/fonts/](assets/fonts/)。
+
+以下为 MIT License 原文。
+
+---
+
+MIT License
+
+Copyright (c) 2026 qxc991
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

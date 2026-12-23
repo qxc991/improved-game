@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7be"/><stop offset=".56" stop-color="#f3b89c"/><stop offset="1" stop-color="#b4c5e2"/></linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fcd92"/><stop offset="1" stop-color="#6fa580"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#bg)"/>
+  <circle cx="86" cy="42" r="18" fill="#fff2bf"/>
+  <circle cx="86" cy="42" r="12" fill="#ffd27f"/>
+  <g fill="none" stroke="#ffd27f" stroke-width="4" stroke-linecap="round"><path d="M86 15v7M87 62v7M59 41h7M106 41h7M67 22l5 5M100 55l5 5M105 22l-5 5M72 55l-5 5"/></g>
+  <path d="M23 86c0-15 11-25 25-25 7 0 13 2 18 7 3-9 11-15 21-15 14 0 24 10 24 24v9Z" fill="#fffaf0"/>
+  <path d="M39 106c0-11 8-20 19-20 6 0 11 2 15 6 3-6 8-10 15-10 10 0 17 8 17 19v10H40Z" fill="url(#hill)"/>
+  <g stroke="#7caed3" stroke-width="5" stroke-linecap="round"><path d="M47 67l-4 11M64 69l-4 10M82 67l-4 11"/></g>
+  <circle cx="89" cy="33" r="24" fill="none" stroke="#fff8e8" stroke-width="2" opacity=".3"/>
+</svg>

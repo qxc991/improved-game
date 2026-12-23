@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#f4d8bd">
+  <meta name="description" content="《晴雨之间》— 一座会呼吸的 WebGL 纯爱小镇。两位主角、六处烟火、七种天空，和一场不赶时间的慢生活。">
+  <title>晴雨之间 · Between Sun &amp; Rain</title>
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/game.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
+  </script>
+</head>
+<body class="is-loading">
+  <canvas id="world-canvas" aria-label="晴雨小镇的三维世界"></canvas>
+  <div id="scene-shade" aria-hidden="true"></div>
+  <div id="rain-lens" aria-hidden="true"></div>
+  <div id="fade-layer" aria-hidden="true"></div>
+
+  <div id="loading-screen" class="screen loading-screen" role="status" aria-live="polite">
+    <div class="loading-orbit" aria-hidden="true"><span></span><i></i></div>
+    <div class="loading-brand">晴雨之间</div>
+    <div class="loading-en">Between Sun &amp; Rain</div>
+    <p id="loading-tip" class="loading-tip">正在把云一朵一朵摆上天空…</p>
+    <div class="loading-track"><span id="loading-bar"></span></div>
+    <small class="loading-foot">原创 WebGL 小镇 · 正在铺开第一朵云</small>
+  </div>
+
+  <section id="landing-screen" class="screen landing-screen hidden" aria-labelledby="hero-title">
+    <header class="landing-nav">
+      <a class="brand-mark" href="#landing-screen" aria-label="晴雨之间 · 回到首页">
+        <span class="brand-sun" data-icon="sunrain"></span>
+        <span><strong>晴雨之间</strong><small>BETWEEN SUN &amp; RAIN</small></span>
+      </a>
+      <nav class="landing-nav-links" aria-label="小镇资讯">
+        <a class="nav-link" href="audio.html">原声带试听室</a>
+        <button class="nav-link" type="button" data-open="announcements">开镇公告</button>
+        <button class="nav-link" type="button" data-open="updates">更新日志</button>
+        <span class="version-chip">v1.0.0</span>
+      </nav>
+    </header>
+
+    <main class="landing-main">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span>A SLOW-LIVING LOVE STORY<span></span></div>
+        <h1 id="hero-title" class="hero-title"><span>晴雨</span><span class="hero-title-soft">之间</span></h1>
+        <div class="hero-en">BETWEEN SUN <i>&amp;</i> RAIN</div>
+        <p class="hero-tagline">把平凡的一天，<br>过成想珍藏的天气。</p>
+        <p class="hero-lede">一座会呼吸的小镇，两个认真生活的人。<br>六处烟火，七种天空，和一场不赶时间的纯爱。</p>
+        <div class="hero-features" aria-label="游戏特色">
+          <span><i data-icon="heart"></i>双女主纯爱日常</span>
+          <span><i data-icon="cloud"></i>实时天气与天空</span>
+          <span><i data-icon="music"></i>原创舒缓原声带</span>
+          <span><i data-icon="joystick"></i>WASD / 方向轮盘</span>
+        </div>
+        <div class="hero-actions">
+          <button id="hero-choose-btn" class="btn btn-primary" type="button"><span>挑选今天的主角</span><i data-icon="arrow-right"></i></button>
+          <a class="btn btn-ghost" href="audio.html"><i data-icon="music"></i><span>先听听小镇的声音</span></a>
+        </div>
+        <p class="hero-note"><i data-icon="headphones"></i>建议戴上耳机。风声、雨声和每一段配乐，都是为这里原创的。</p>
+      </div>
+
+      <section class="choose-panel" aria-labelledby="choose-title">
+        <div class="choose-head">
+          <span class="panel-kicker">CHOOSE YOUR TODAY</span>
+          <h2 id="choose-title">今天，想以谁的身份醒来？</h2>
+          <p>她们住在同一片屋檐下，一个把温柔写进文档，一个把日子过成诗。</p>
+        </div>
+        <div id="character-cards" class="character-cards" role="radiogroup" aria-label="选择主角"></div>
+        <div class="start-row">
+          <button id="start-btn" class="btn btn-primary btn-wide" type="button"><span id="start-btn-label">以林知夏的身份，开始今天</span><i data-icon="arrow-right"></i></button>
+          <button id="reset-save-btn" class="text-btn hidden" type="button">从第 1 天重新开始</button>
+        </div>
+        <p class="choose-foot"><i data-icon="leaf"></i>进度会自动保存在这台设备。天气会跟随小镇的时钟自然变化。</p>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <span>© 2026 晴雨小镇 · 原创 WebGL 日常物语</span>
+      <span class="footer-mid">立绘、建筑、音乐与代码，皆由纸笔和一点点魔法构成。</span>
+      <span class="footer-right">晴雨之间 v1.0.0</span>
+    </footer>
+  </section>
+
+  <!-- ───────────── In-game HUD ───────────── -->
+  <div id="game-ui" class="game-ui hidden" aria-hidden="true">
+    <aside class="hud-left" aria-label="时间、天气与今日待办">
+      <section id="sky-card" class="sky-card" aria-label="小镇的天气与时间">
+        <div class="sky-card-top">
+          <div class="day-pill"><span id="hud-day">第 1 天</span><span class="dot"></span><span id="hud-weekday">周六</span></div>
+          <button id="sky-detail-btn" class="mini-glass" type="button" aria-label="查看天空气象"><i data-icon="cloud"></i><span>气象</span></button>
+        </div>
+        <div class="sky-main">
+          <div class="sky-icon" id="hud-sky-icon" aria-hidden="true"></div>
+          <div class="sky-time-wrap">
+            <div class="sky-time" id="hud-time">07:30</div>
+            <div class="sky-weather-line"><span id="hud-weather">晴天</span><span class="sep">·</span><span id="hud-phase">上午</span></div>
+          </div>
+          <div class="sky-daymark"><strong id="hud-daymark">01</strong><span>DAY</span></div>
+        </div>
+        <p class="sky-greeting" id="hud-greeting">日光清澈，适合慢慢出门。</p>
+        <div class="day-arc" aria-hidden="true"><div class="day-arc-track"></div><div class="day-arc-dot" id="day-arc-dot"></div></div>
+        <div class="sky-meta"><span id="hud-location"><i data-icon="pin"></i>晴雨小筑</span><span id="hud-forecast">下一场天气…</span></div>
+      </section>
+
+      <section id="task-card" class="task-card" aria-labelledby="task-title">
+        <button id="task-toggle" class="task-toggle" type="button" aria-expanded="true" aria-controls="task-body">
+          <span class="task-title"><i data-icon="check"></i><span id="task-title">今日待办</span></span>
+          <span class="task-head-right"><span id="task-count" class="task-count">0 / 5</span><i data-icon="chevron-down" id="task-chevron"></i></span>
+        </button>
+        <div id="task-body" class="task-body">
+          <div class="role-line">
+            <span id="role-avatar" class="role-avatar"></span>
+            <div class="role-names"><strong id="hud-role-name">林知夏</strong><small id="hud-role-title">公司上班族</small></div>
+            <span class="role-motto" id="role-motto">慢慢来，也很好。</span>
+          </div>
+          <div class="task-progress" aria-hidden="true"><span id="task-progress-fill"></span></div>
+          <ul id="task-list" class="task-list"></ul>
+          <div class="energy-row">
+            <div class="energy-head"><span><i data-icon="sparkle"></i><span id="energy-label">精神</span></span><span id="energy-text">63%</span></div>
+            <div class="energy-bar" role="progressbar" aria-label="精神值" aria-valuemin="0" aria-valuemax="100" id="energy-bar"><span id="energy-fill"></span></div>
+            <p class="energy-note" id="energy-note">今天也有点累…</p>
+          </div>
+          <p class="task-tip" id="task-tip">点击任意待办，可以让金色星星为你带路。</p>
+        </div>
+      </section>
+    </aside>
+
+    <div class="hud-right">
+      <div class="quick-actions" role="toolbar" aria-label="小镇菜单">
+        <button class="quick-btn" type="button" data-open="journal" aria-label="打开手账" title="手账 (J)"><i data-icon="journal"></i><span>手账</span></button>
+        <button class="quick-btn" type="button" data-open="announcements" aria-label="查看公告" title="公告"><i data-icon="announcement"></i><span>公告</span></button>
+        <button class="quick-btn" type="button" data-open="updates" aria-label="查看更新日志" title="更新日志"><i data-icon="updates"></i><span>更新</span></button>
+        <button class="quick-btn" id="audio-quick-toggle" type="button" aria-label="打开原声带" title="声音"><i data-icon="volume"></i><span>声音</span></button>
+        <button class="quick-btn" type="button" data-open="settings" aria-label="打开设置" title="设置"><i data-icon="settings"></i><span>设置</span></button>
+      </div>
+      <div class="minimap-card">
+        <div class="minimap-head"><span>晴雨地图</span><span class="minimap-north">N <i data-icon="arrow-up"></i></span></div>
+        <canvas id="minimap" width="360" height="360" aria-label="晴雨小镇小地图"></canvas>
+        <div class="minimap-foot"><span id="minimap-zone">晴雨小筑</span><span id="minimap-coord"></span></div>
+      </div>
+      <div class="tracker-card" id="tracker-card">
+        <span class="tracker-dot"></span>
+        <div><small>现在去做</small><strong id="tracker-text">—</strong></div>
+      </div>
+    </div>
+
+    <div id="zone-banner" class="zone-banner" aria-live="polite">
+      <span class="zone-eyebrow">NOW EXPLORING</span>
+      <h2 id="zone-banner-name">晴雨小筑</h2>
+      <p id="zone-banner-sub">家 · 一盏永远为你留着的灯</p>
+    </div>
+
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    <div id="float-root" class="float-root" aria-hidden="true"></div>
+
+    <div class="bottom-center">
+      <div id="interaction-prompt" class="interaction-prompt" hidden>
+        <span class="keycap" id="interaction-key">E</span>
+        <span id="interaction-text">聊聊天</span>
+      </div>
+    </div>
+
+    <div id="controls-hint" class="controls-hint" aria-label="键盘操作提示">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+      <span><kbd>Shift</kbd> 小跑</span>
+      <span><kbd>E</kbd> 互动</span>
+      <span><kbd>J</kbd> 手账</span>
+      <span><kbd>Esc</kbd> 菜单</span>
+    </div>
+
+    <div class="joystick-wrap" id="joystick-wrap">
+      <div id="joystick" class="joystick" role="application" aria-label="方向轮盘，拖动控制移动方向">
+        <span class="joy-cardinal joy-n">N</span><span class="joy-cardinal joy-e">E</span><span class="joy-cardinal joy-s">S</span><span class="joy-cardinal joy-w">W</span>
+        <div class="joy-ring"></div>
+        <div id="joystick-knob" class="joystick-knob"><i data-icon="sparkle"></i></div>
+      </div>
+      <span class="joy-caption">拖动方向轮盘</span>
+    </div>
+
+    <button id="interact-btn" class="interact-btn" type="button" aria-label="互动">
+      <span class="interact-icon" id="interact-btn-icon"></span>
+      <span id="interact-btn-text">互动</span>
+    </button>
+
+    <div id="touch-hint" class="touch-hint">轻触屏幕开始探索</div>
+  </div>
+
+  <!-- ───────────── Dialogue ───────────── -->
+  <div id="dialogue-layer" class="dialogue-layer hidden" aria-hidden="true">
+    <div class="dialogue-backdrop"></div>
+    <section class="dialogue-card" role="dialog" aria-modal="true" aria-labelledby="dialogue-name">
+      <div class="dialogue-portrait" id="dialogue-portrait"></div>
+      <div class="dialogue-body">
+        <div class="dialogue-who"><span class="dialogue-name" id="dialogue-name">小满</span><span class="dialogue-role" id="dialogue-role">追风的小孩</span></div>
+        <p class="dialogue-text" id="dialogue-text"></p>
+        <div class="dialogue-choices" id="dialogue-choices"></div>
+        <button id="dialogue-next" class="dialogue-next" type="button"><span id="dialogue-next-text">继续</span><i data-icon="arrow-right"></i></button>
+      </div>
+      <button class="dialogue-close" id="dialogue-close" type="button" aria-label="结束对话"><i data-icon="close"></i></button>
+    </section>
+  </div>
+
+  <!-- ───────────── Activity card ───────────── -->
+  <div id="activity-layer" class="overlay hidden" aria-hidden="true">
+    <div class="overlay-backdrop"></div>
+    <section id="activity-card" class="activity-card" role="dialog" aria-modal="true" aria-labelledby="activity-title">
+      <button id="activity-cancel" class="modal-close" type="button" aria-label="离开"><i data-icon="close"></i></button>
+      <div class="activity-kicker" id="activity-kicker">晴雨小筑 · 清晨厨房</div>
+      <div class="activity-icon" id="activity-icon"></div>
+      <h2 id="activity-title">做一份元气早餐</h2>
+      <p id="activity-text" class="activity-text"></p>
+      <div class="activity-bar"><span id="activity-bar-fill"></span></div>
+      <div class="activity-actions"><button id="activity-confirm" class="btn btn-primary btn-wide" type="button">开火，做早饭！</button></div>
+      <p class="activity-quote" id="activity-quote"></p>
+    </section>
+  </div>
+
+  <!-- ───────────── Day summary ───────────── -->
+  <div id="summary-layer" class="overlay hidden" aria-hidden="true">
+    <div class="overlay-backdrop"></div>
+    <section class="summary-card" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="summary-moon" id="summary-moon"></div>
+      <span class="summary-eyebrow" id="summary-eyebrow">GOOD NIGHT, DAY 01</span>
+      <h2 id="summary-title">今天也被你好好度过了。</h2>
+      <p id="summary-sub" class="summary-sub"></p>
+      <div id="summary-stats" class="summary-stats"></div>
+      <div id="summary-note" class="summary-note"></div>
+      <button id="summary-next" class="btn btn-primary btn-wide" type="button"><span id="summary-next-text">翻开新的一天</span><i data-icon="sunrise"></i></button>
+    </section>
+  </div>
+
+  <!-- ───────────── Generic modal ───────────── -->
+  <div id="modal-layer" class="overlay hidden" aria-hidden="true">
+    <div class="overlay-backdrop" data-close-modal></div>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+      <button id="modal-close" class="modal-close" type="button" aria-label="关闭弹窗"><i data-icon="close"></i></button>
+      <div id="modal-content" class="modal-content"></div>
+    </section>
+  </div>
+
+  <div id="page-grain" aria-hidden="true"></div>
+  <noscript><div class="noscript">《晴雨之间》需要开启 JavaScript 才能进入小镇。请启用后刷新页面。</div></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

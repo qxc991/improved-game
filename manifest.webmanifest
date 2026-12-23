@@ -1,0 +1,17 @@
+{
+  "name": "晴雨之间 · Between Sun & Rain",
+  "short_name": "晴雨之间",
+  "description": "一座会呼吸的 WebGL 纯爱小镇。两位主角、六处烟火、七种天空，和一场不赶时间的慢生活。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6e4d2",
+  "theme_color": "#f1c18f",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "assets/images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/images/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

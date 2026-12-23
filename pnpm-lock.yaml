@@ -1,0 +1,56 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      '@fontsource-variable/cormorant-garamond':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/lxgw-wenkai':
+        specifier: ^5.3.1
+        version: 5.3.1
+      lxgw-wenkai-webfont:
+        specifier: ^1.7.0
+        version: 1.7.0
+      playwright-core:
+        specifier: ^1.66.1
+        version: 1.66.1
+      three:
+        specifier: 0.170.0
+        version: 0.170.0
+
+packages:
+
+  '@fontsource-variable/cormorant-garamond@5.3.1':
+    resolution: {integrity: sha512-mcwrbdrss8zp9pRnunmOWJfzKG5ePN2HCkpe+TWYXT5vGx036wfUskaZn/DNQbqzU/9JLWC2J/3xNSsZNGUFeQ==}
+
+  '@fontsource/lxgw-wenkai@5.3.1':
+    resolution: {integrity: sha512-aSIjz0HvP4qkWTlglwVhd73sCB4TBkMRZ+c0oWNX7F7pg+MaOlgUfzRxqWaEtyW+TWqm/8lEALpEuvX5hOJ9IA==}
+
+  lxgw-wenkai-webfont@1.7.0:
+    resolution: {integrity: sha512-kVJmT4xMAyOLhG6q0w63wJkVU7RP8UMQRGoAWj9tnpzL7sWFFYiEHBdUQyW9myqBQFa5SQfWfa2VLYF4IJBL5g==}
+
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  three@0.170.0:
+    resolution: {integrity: sha512-FQK+LEpYc0fBD+J8g6oSEyyNzjp+Q7Ks1C568WWaoMRLW+TkNNWmenWeGgJjV105Gd+p/2ql1ZcjYvNiPZBhuQ==}
+
+snapshots:
+
+  '@fontsource-variable/cormorant-garamond@5.3.1': {}
+
+  '@fontsource/lxgw-wenkai@5.3.1': {}
+
+  lxgw-wenkai-webfont@1.7.0: {}
+
+  playwright-core@1.66.1: {}
+
+  three@0.170.0: {}
