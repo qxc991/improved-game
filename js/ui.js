@@ -635,6 +635,8 @@ export class GameUI {
   }
 
   _onModalClick(e) {
+    const cam = e.target.closest('[data-cam]');
+    if (cam) { this.game?.setViewMode?.(cam.getAttribute('data-cam')); this.renderModal(); return; }
     const jtab = e.target.closest('[data-journal-tab]');
     if (jtab) { this.journalTab = jtab.getAttribute('data-journal-tab'); this.renderModal(); return; }
     const mtab = e.target.closest('[data-music-tab]');
@@ -736,10 +738,12 @@ export class GameUI {
     const settings = this.game?.getSettings?.() || { master: 0.84, music: 0.56, ambient: 0.54, sfx: 0.7, reduceMotion: false };
     const percent = (v) => Math.round((v ?? 0) * 100);
     const row = (key, label) => `<label class="setting-row"><span>${label}</span><input type="range" min="0" max="100" step="1" value="${percent(settings[key])}" data-volume="${key}" style="--val:${percent(settings[key])}%" aria-label="${label}"><output>${percent(settings[key])}%</output></label>`;
+    const camMode = settings.cameraMode === 'third' ? 'third' : 'first';
+    const camBtn = (m, label) => `<button type="button" data-cam="${m}" class="seg-btn ${camMode === m ? 'is-active' : ''}">${label}</button>`;
     return `<div class="modal-kicker">SETTINGS · 设置</div><h2 id="modal-title" class="modal-title">把这里，调成喜欢的样子。</h2><p class="modal-lead">声音、动态效果和操作方式，都可以按你的习惯调整。设置会自动保存。</p>
       <div class="settings-section"><h3>声音</h3>${row('master', '总音量')}${row('music', '背景音乐')}${row('ambient', '环境声')}${row('sfx', '界面音效')}</div>
-      <div class="settings-section"><h3>体验</h3><div class="setting-toggles"><label class="check-row"><input type="checkbox" data-setting="reduceMotion" ${document.body.classList.contains('reduce-motion') ? 'checked' : ''}><span>减少动态效果（镜头不晃动、文字直接显示）</span></label><label class="check-row"><input type="checkbox" data-setting="showHints" ${settings.showHints !== false ? 'checked' : ''}><span>显示键盘操作提示</span></label></div></div>
-      <div class="settings-help"><strong>怎么玩：</strong>电脑用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键移动，<kbd>Shift</kbd> 小跑，<kbd>E</kbd> 和身边的人或物互动，<kbd>J</kbd> 打开手账；手机拖动左下角的轮盘，点右下角按钮互动。走到闪着小金星的待办地点，按提示完成它。点击手账里的待办，可以切换带路的星星。</div>
+      <div class="settings-section"><h3>体验</h3><div class="setting-row camera-row"><span>游玩视角</span><div class="seg-group">${camBtn('first', '第一人称')}${camBtn('third', '第三人称')}</div></div><div class="setting-toggles"><label class="check-row"><input type="checkbox" data-setting="reduceMotion" ${document.body.classList.contains('reduce-motion') ? 'checked' : ''}><span>减少动态效果（镜头不晃动、文字直接显示）</span></label><label class="check-row"><input type="checkbox" data-setting="showHints" ${settings.showHints !== false ? 'checked' : ''}><span>显示键盘操作提示</span></label></div></div>
+      <div class="settings-help"><strong>怎么玩：</strong>电脑用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键移动，点击场景锁定指针后移动鼠标（也可按住拖动）转动视角，<kbd>Shift</kbd> 小跑，<kbd>E</kbd> 互动，<kbd>V</kbd> 切换第一 / 第三人称，<kbd>J</kbd> 打开手账；手机拖动左下角轮盘移动，在屏幕空白处拖动可转动视角，点右下角按钮互动。走到闪着小金星的待办地点，按提示完成它。点击手账里的待办，可以切换带路的星星。</div>
       <div class="settings-actions"><button type="button" class="btn btn-soft" data-settings-action="music">${icon('music', 16)} 原声带试听室</button><button type="button" class="btn btn-soft" data-settings-action="menu">保存并回到标题</button><button type="button" class="btn btn-soft settings-danger" data-settings-action="restart">重新开始今天</button></div>`;
   }
 

@@ -13,7 +13,8 @@ const SAVE_PREFIX = 'qingyu-save-v1:';
 const SETTINGS_KEY = 'qingyu-settings-v1';
 const LAST_CHAR_KEY = 'qingyu-last-character';
 const MINUTES_PER_SECOND = 2.4;
-const DEFAULT_SETTINGS = { master: 0.84, music: 0.56, ambient: 0.54, sfx: 0.7, reduceMotion: false, showHints: true };
+const DEFAULT_SETTINGS = { master: 0.84, music: 0.56, ambient: 0.54, sfx: 0.7, reduceMotion: false, showHints: true, cameraMode: 'first' };
+const FIRST_PERSON = { eyeHeight: 1.75, fov: 68, pitchLimit: 1.15, mouseSens: 0.0022, dragSens: 0.0041 };
 const TASK_ICON = { 'clock-in': 'fingerprint', document: 'document', meeting: 'meeting', 'tea-break': 'tea', 'sea-note': 'letter', breakfast: 'breakfast', 'veg-shopping': 'vegetable', 'milk-shopping': 'milk', 'tidy-up': 'broom', 'water-flowers': 'flower' };
 const COMPANION_FACING = { home: -0.35, market: 0.45, supermarket: -0.4, park: 0.3, seaside: -0.28, company: 0.22 };
 
@@ -40,6 +41,9 @@ export class Game {
 
     /* renderer & scene */
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.lowPower, powerPreference: 'high-performance', alpha: false });
+    // Three's synchronous shader-error readback can stall for seconds on some
+    // GPU drivers. Keep the diagnostics available with ?debug, skip on normal boots.
+    this.renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.35 : 1.8));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -47,6 +51,7 @@ export class Game {
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#a8d0ea');
     this.camera = new THREE.PerspectiveCamera(44, 1, 0.12, 700);
+    this.camera.rotation.order = 'YXZ';
 
     this.world = buildWorld(this.scene);
     this.sky = new SkySystem(this.scene, this.renderer, this.camera, this.world, { lowPower: this.lowPower });
@@ -64,6 +69,10 @@ export class Game {
 
     /* player & companion are (re)created when a day starts */
     this.playerRig = null; this.companionRig = null; this.player = { x: 0, z: 0, angle: Math.PI };
+    this.viewMode = this.settings.cameraMode === 'third' ? 'third' : 'first';
+    this.yaw = Math.PI; this.pitch = 0;
+    this._lookDrag = { active: false, pointerId: null, lastX: 0, lastY: 0 };
+    this._pointerLocked = false;
     this.velocity = new THREE.Vector2(0, 0); this.keys = new Set(); this.joystick = { active: false, pointerId: null, x: 0, y: 0 };
     this.state = null; this.currentZone = null; this.currentZoneId = null; this.currentInteraction = null;
     this._zoneBannerTimer = null; this._lastTime = 0; this.elapsed = 0; this._hudAcc = 0; this._saveAcc = 0; this._markerAcc = 0;
@@ -132,6 +141,34 @@ export class Game {
     this.settings[key] = !!value; this._applySettingsToBody();
     if (key === 'reduceMotion') { this.ui?.updateHUD?.(true); }
     writeJSON(SETTINGS_KEY, this.settings);
+  }
+
+  /* ── 视角：第一人称 / 第三人称 ─────────────────────────────────── */
+  _lookActive() {
+    return this.mode === 'playing' && !!this.state && !this._busy && !this.transitioning &&
+      !this._dayEnding && !this.ui?.isBlocking() && !this.ui?.isSummaryOpen?.();
+  }
+  setViewMode(mode) {
+    if (mode !== 'first' && mode !== 'third') mode = 'first';
+    this.viewMode = mode;
+    this.settings.cameraMode = mode;
+    writeJSON(SETTINGS_KEY, this.settings);
+    if (this.playerRig) this.playerRig.root.visible = mode !== 'first';
+    if (mode === 'third') {
+      this.player.angle = this.yaw;
+      if (this.playerRig) this.playerRig.root.rotation.y = this.yaw;
+    }
+    this._camPosReady = false;
+    this.ui?.updateHUD?.(true);
+  }
+  toggleView() { this.setViewMode(this.viewMode === 'first' ? 'third' : 'first'); }
+  _applyViewVisibility() {
+    if (!this.playerRig) return;
+    this.playerRig.root.visible = this.viewMode !== 'first';
+  }
+  _applyLook(dYaw, dPitch) {
+    this.yaw += dYaw;
+    this.pitch = clamp(this.pitch + dPitch, -FIRST_PERSON.pitchLimit, FIRST_PERSON.pitchLimit);
   }
 
   _saveKey(id) { return SAVE_PREFIX + id; }
@@ -215,11 +252,13 @@ export class Game {
     document.body.classList.remove('is-landing'); document.body.classList.add('is-playing');
     this._ensureRigs(s.characterId);
     this.player = { ...s.player };
+    this.yaw = this.player.angle ?? Math.PI; this.pitch = 0;
     this.velocity.set(0, 0); this.keys.clear(); this._resetJoystick();
     if (this.playerRig) {
-      this.playerRig.root.visible = true; this.companionRig.root.visible = true;
+      this.companionRig.root.visible = true;
       const gy = this.world.groundHeightAt(this.player.x, this.player.z);
       this.playerRig.root.position.set(this.player.x, gy, this.player.z); this.playerRig.root.rotation.y = this.player.angle ?? Math.PI;
+      this._applyViewVisibility();
     }
     this.sky.setWeather(s.weather, true);
     if (s.weatherMix && ['clear', 'cloudy', 'rain'].includes(s.weather)) { this.sky.mix = { ...s.weatherMix }; const total = this.sky.mix.clear + this.sky.mix.cloudy + this.sky.mix.rain || 1; for (const k of ['clear', 'cloudy', 'rain']) this.sky.mix[k] /= total; }
@@ -481,6 +520,7 @@ export class Game {
     s.day += 1; s.hours = 7.4; s.energy = ch.energyStart; s.tasks = {}; s.trackedTaskId = null; s.allDoneCelebrated = false; s.talkedToday = {}; s.companionDay = 0; s._lateHintShown = false;
     s.weather = this._pendingNextWeather || this._pickNextWeather(null); s.nextWeather = this._pickNextWeather(s.weather); s.weatherRemaining = this._weatherDuration(s.weather); s.weatherMix = null; s.seenWeather = s.seenWeather || {}; s.seenWeather[s.weather] = true;
     s.player = { x: ch.start.x, z: ch.start.z, angle: Math.PI }; this.player = { ...s.player }; this.velocity.set(0, 0);
+    this.yaw = Math.PI; this.pitch = 0;
     if (this.playerRig) { this.playerRig.root.position.set(this.player.x, this.world.groundHeightAt(this.player.x, this.player.z), this.player.z); this.playerRig.root.rotation.y = Math.PI; }
     this.sky.setWeather(s.weather, true); this.currentZoneId = null; this.currentZone = null; this._camPosReady = false; this._snapCamera();
     this.saveGame(); this.ui.updateHUD(true); this.ui.setInteractionPrompt(null); this._syncZone(true);
@@ -496,6 +536,8 @@ export class Game {
     if (this.audio) this.audio.stop();
     this.mode = 'menu'; this.isPlaying = false; this.state = null; this.currentZone = null; this.currentZoneId = null; this.currentInteraction = null; this.transitioning = false; this._dayEnding = false;
     if (this.playerRig) this.playerRig.root.visible = false; if (this.companionRig) this.companionRig.root.visible = false;
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+    this._pointerLocked = false; this._lookDrag.active = false;
     document.body.classList.remove('is-playing'); document.body.classList.add('is-landing');
     this.sky.setWeather('clear', true); this._updateMenuCamera(this.elapsed, true); this.sky.update(0.016, this.elapsed, this.menuHour, this.menuFocus);
     this.ui?.enterLanding({ saves: this.getSaveSummaries(), lastCharacter: this.lastCharacter });
@@ -522,7 +564,17 @@ export class Game {
     const running = moving && this.keys.has('shift');
     const energyRatio = s.energy / ch.energyMax;
     let speed = running ? ch.runSpeed : ch.walkSpeed; if (s.characterId === 'zhixia' && energyRatio < 0.28) speed *= 0.84; if (this.world.onPierDeck(this.player.x, this.player.z)) speed *= 0.95;
-    const targetVx = blocked ? 0 : ix * speed, targetVz = blocked ? 0 : iz * speed;
+    let targetVx, targetVz;
+    if (this.viewMode === 'first' && !blocked) {
+      // 第一人称：按视线方向前后左右（前进 = -iz，右移 = ix）
+      const fwd = -iz;
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      const rx = -fz, rz = fx;
+      targetVx = (fx * fwd + rx * ix) * speed;
+      targetVz = (fz * fwd + rz * ix) * speed;
+    } else {
+      targetVx = blocked ? 0 : ix * speed; targetVz = blocked ? 0 : iz * speed;
+    }
     const smooth = Math.min(1, dt * (moving ? 11 : 15));
     this.velocity.x += (targetVx - this.velocity.x) * smooth; this.velocity.y += (targetVz - this.velocity.y) * smooth;
     if (blocked) { this.velocity.x = 0; this.velocity.y = 0; }
@@ -530,7 +582,9 @@ export class Game {
     if (stepX !== 0) { const nx = p.x + stepX; if (this.world.canStand(nx, p.z, 0.32)) p.x = nx; else this.velocity.x = 0; }
     if (stepZ !== 0) { const nz = p.z + stepZ; if (this.world.canStand(p.x, nz, 0.32)) p.z = nz; else this.velocity.y = 0; }
     const vlen = Math.hypot(this.velocity.x, this.velocity.y);
-    if (vlen > 0.22) { const target = Math.atan2(this.velocity.x, this.velocity.y); p.angle = angleLerp(p.angle ?? Math.PI, target, Math.min(1, dt * 10)); }
+    if (this.viewMode === 'first') {
+      p.angle = this.yaw;
+    } else if (vlen > 0.22) { const target = Math.atan2(this.velocity.x, this.velocity.y); p.angle = angleLerp(p.angle ?? Math.PI, target, Math.min(1, dt * 10)); }
     s.player.x = p.x; s.player.z = p.z; s.player.angle = p.angle;
     const groundY = this.world.groundHeightAt(p.x, p.z);
     rig.root.position.x = p.x; rig.root.position.z = p.z; rig.root.position.y += (groundY - rig.root.position.y) * Math.min(1, dt * 12 + 0.02); rig.root.rotation.y = p.angle ?? Math.PI;
@@ -567,11 +621,23 @@ export class Game {
         : { fov: 48, height: 6.45, back: 12.85, lookBack: 8.3, lookY: 3.25, side: 0 };
   }
   _updateCamera(dt, snap = false) {
-    const s = this.state; if (!s) return; const p = this.player; const gy = this.world.groundHeightAt(p.x, p.z); const par = this._cameraParams();
+    const s = this.state; if (!s) return; const p = this.player; const gy = this.world.groundHeightAt(p.x, p.z);
+    if (this.viewMode === 'first') {
+      const bob = this.settings.reduceMotion ? 0 : Math.sin(this.elapsed * 1.1) * 0.018;
+      this.camera.fov = FIRST_PERSON.fov; this.camera.updateProjectionMatrix();
+      this.camera.position.set(p.x, gy + FIRST_PERSON.eyeHeight + bob, p.z);
+      // Movement/save yaw uses player.angle: yaw=π is north. A Three camera
+      // looks down local -Z, so its Y rotation is half a turn ahead of that
+      // convention: camera forward = (-sin ry, -cos ry) = (sin yaw, cos yaw).
+      this.camera.rotation.set(this.pitch, this.yaw + Math.PI, 0);
+      return;
+    }
+    const par = this._cameraParams();
     this.camera.fov = par.fov; this.camera.updateProjectionMatrix();
     const bob = this.settings.reduceMotion ? 0 : Math.sin(this.elapsed * 1.1) * 0.035;
-    const desiredPos = new THREE.Vector3(p.x + this.velocity.x * 0.1, gy + par.height + bob, p.z + par.back + this.velocity.y * 0.08);
-    const desiredLook = new THREE.Vector3(p.x + this.velocity.x * 0.2, gy + par.lookY, p.z - par.lookBack);
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    const desiredPos = new THREE.Vector3(p.x - fx * par.back + this.velocity.x * 0.1, gy + par.height + bob, p.z - fz * par.back + this.velocity.y * 0.08);
+    const desiredLook = new THREE.Vector3(p.x + fx * par.lookBack + this.velocity.x * 0.2, gy + par.lookY, p.z + fz * par.lookBack);
     if (snap || !this._camPosReady) { this._camPos.copy(desiredPos); this._camLook.copy(desiredLook); this._camPosReady = true; }
     else { const kp = 1 - Math.exp(-dt * 4.2), kl = 1 - Math.exp(-dt * 5.2); this._camPos.lerp(desiredPos, kp); this._camLook.lerp(desiredLook, kl); }
     this.camera.position.copy(this._camPos); this.camera.lookAt(this._camLook);
@@ -641,6 +707,36 @@ export class Game {
     const endJoy = (e) => { if (!this.joystick.active || (e.pointerId !== undefined && e.pointerId !== this.joystick.pointerId)) return; this.joystick.active = false; this.joystick.pointerId = null; this.joystick.x = 0; this.joystick.y = 0; if (knob) { knob.style.transition = 'transform .22s var(--ease-out)'; knob.style.transform = 'translate(0px, 0px)'; } };
     joystick?.addEventListener('pointerup', endJoy); joystick?.addEventListener('pointercancel', endJoy); joystick?.addEventListener('lostpointercapture', endJoy);
     document.getElementById('interact-btn')?.addEventListener('click', () => { if (this.performInteraction()) this.audio?.playSfx('ui-click', { volume: 0.35 }); });
+
+    /* 第一人称：指针锁定 + 拖拽/触屏拖动转视角 */
+    this.canvas.addEventListener('click', () => {
+      if (this._lookActive() && !this.isMobile && !this._pointerLocked) {
+        try { this.canvas.requestPointerLock?.(); } catch { /* 无指针锁定时走拖拽降级 */ }
+      }
+    });
+    document.addEventListener('pointerlockchange', () => {
+      this._pointerLocked = document.pointerLockElement === this.canvas;
+      if (!this._pointerLocked) { this._lookDrag.active = false; this._lookDrag.pointerId = null; }
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!this._pointerLocked || !this._lookActive()) return;
+      this._applyLook(-e.movementX * FIRST_PERSON.mouseSens, -e.movementY * FIRST_PERSON.mouseSens);
+    });
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (!this._lookActive() || this._pointerLocked) return;
+      this._lookDrag.active = true; this._lookDrag.pointerId = e.pointerId;
+      this._lookDrag.lastX = e.clientX; this._lookDrag.lastY = e.clientY;
+      this.canvas.setPointerCapture?.(e.pointerId);
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!this._lookDrag.active || e.pointerId !== this._lookDrag.pointerId || !this._lookActive()) return;
+      const dx = e.clientX - this._lookDrag.lastX, dy = e.clientY - this._lookDrag.lastY;
+      this._lookDrag.lastX = e.clientX; this._lookDrag.lastY = e.clientY;
+      this._applyLook(-dx * FIRST_PERSON.dragSens, -dy * FIRST_PERSON.dragSens);
+    });
+    const endDrag = (e) => { if (!this._lookDrag.active || (e.pointerId !== undefined && e.pointerId !== this._lookDrag.pointerId)) return; this._lookDrag.active = false; this._lookDrag.pointerId = null; };
+    this.canvas.addEventListener('pointerup', endDrag);
+    this.canvas.addEventListener('pointercancel', endDrag);
   }
 
   _onKeyDown(e) {
@@ -661,6 +757,7 @@ export class Game {
     if (this.mode !== 'playing' || !this.state) return;
     if (key === 'Shift') { this.keys.add('shift'); return; }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(lower)) { this.keys.add(lower); if (lower.startsWith('arrow')) e.preventDefault(); return; }
+    if (lower === 'v') { e.preventDefault(); this.toggleView(); return; }
     if (lower === 'e' || key === 'Enter') { e.preventDefault(); this.performInteraction(); return; }
     if (lower === 'j') { e.preventDefault(); this.keys.clear(); this.velocity.set(0, 0); ui.openModal('journal'); return; }
     if (key === 'Escape') { this.keys.clear(); ui.openModal('settings'); return; }
@@ -748,7 +845,11 @@ export class Game {
     window.__qingyu = {
       get game() { return game; }, get state() { return game.state; },
       start: (id, opts = {}) => game.startCharacter(id, opts),
-      teleport: (x, z, angle) => { if (!game.state) return; game.player.x = x; game.player.z = z; if (angle !== undefined) game.player.angle = angle; game.velocity.set(0, 0); if (game.playerRig) { game.playerRig.root.position.set(x, game.world.groundHeightAt(x, z), z); if (angle !== undefined) game.playerRig.root.rotation.y = angle; } game.currentZoneId = null; game._camPosReady = false; },
+      teleport: (x, z, angle) => { if (!game.state) return; game.player.x = x; game.player.z = z; if (angle !== undefined) { game.player.angle = angle; game.yaw = angle; } game.velocity.set(0, 0); if (game.playerRig) { game.playerRig.root.position.set(x, game.world.groundHeightAt(x, z), z); if (angle !== undefined) game.playerRig.root.rotation.y = angle; } game.currentZoneId = null; game._camPosReady = false; },
+      setViewMode: (m) => game.setViewMode(m),
+      setYaw: (rad) => { if (!game.state) return; game.yaw = rad; game.player.angle = rad; if (game.playerRig) game.playerRig.root.rotation.y = rad; },
+      setPitch: (rad) => { game.pitch = clamp(rad, -FIRST_PERSON.pitchLimit, FIRST_PERSON.pitchLimit); },
+      turn: (dYaw, dPitch) => game._applyLook(dYaw, dPitch),
       placeNear: (targetId, back = 0.6) => { if (!game.state) return null; const t = game._debugTargetPosition(targetId); if (!t) return null; const p = game._findStandPoint(t.x, t.z, t.reach - back); if (!p) return null; game.player.x = p.x; game.player.z = p.z; game.velocity.set(0, 0); if (game.playerRig) game.playerRig.root.position.set(p.x, game.world.groundHeightAt(p.x, p.z), p.z); game.currentZoneId = null; game._camPosReady = false; return p; },
       setTime: (hours) => { if (!game.state) return; game.state.hours = hours; game.sky.update(0.016, game.elapsed, hours, { x: game.player.x, y: 0, z: game.player.z }); game.ui?.updateHUD(true); },
       setWeather: (weather, { instant = true } = {}) => { if (!game.state) return; game.state.weather = weather; game.state.nextWeather = game._pickNextWeather(weather); game.state.weatherRemaining = 90; game.sky.setWeather(weather, instant); if (instant) game.state.weatherMix = null; game.ui?.updateHUD(true); },
@@ -758,7 +859,7 @@ export class Game {
       completeTask: (taskId) => { if (!game.state) return; const t = TASKS[game.state.characterId].find((x) => x.id === taskId); if (t) game._completeTask(t); },
       finishAllTasks: () => { if (!game.state) return; for (const t of TASKS[game.state.characterId]) if (!game.state.tasks[t.id]) game._completeTask(t); },
       endDay: () => game.endDay(), nextDay: () => game.beginNextDay(), menu: () => game.returnToMenu(),
-      snapshot: () => ({ mode: game.mode, busy: game._busy, characterId: game.state?.characterId, day: game.state?.day, hours: game.state?.hours, weather: game.state?.weather, nextWeather: game.state?.nextWeather, energy: game.state?.energy, tasks: game.state?.tasks, bond: game.state?.bond, player: game.state?.player, nearest: game.currentInteraction?.key || null, zone: game.currentZoneId, uiBlocked: game.ui?.isBlocking(), rain: game.sky?.getRainAmount() }),
+      snapshot: () => ({ mode: game.mode, busy: game._busy, characterId: game.state?.characterId, day: game.state?.day, hours: game.state?.hours, weather: game.state?.weather, nextWeather: game.state?.nextWeather, energy: game.state?.energy, tasks: game.state?.tasks, bond: game.state?.bond, player: game.state?.player, viewMode: game.viewMode, yaw: game.yaw, pitch: game.pitch, nearest: game.currentInteraction?.key || null, zone: game.currentZoneId, uiBlocked: game.ui?.isBlocking(), rain: game.sky?.getRainAmount() }),
     };
   }
 }

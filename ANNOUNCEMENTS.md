@@ -28,7 +28,7 @@
 
 **不必着急，小镇的钟走得很慢。**
 
-电脑使用 WASD 移动，E 互动，Shift 慢慢跑；手机端左下角是方向轮盘，右下角是互动按钮。
+电脑使用 WASD 移动、E 互动、Shift 慢慢跑，按 V 切换第一 / 第三人称，点击场景后用鼠标转头，也可以按住拖动环顾；手机端左下角是方向轮盘，右下角是互动按钮，拖动屏幕可以看风景。
 
 左上角的天气卡和待办手账会一直陪着你。点击右上角的“手账”可以查看人物关系与今日进度；右上角的“声音”会打开原声带试听室。想调音量或静音，请到“设置”里调整（电脑上按 M 也可以快捷静音）。
 
@@ -40,4 +40,4 @@
 
 ---
 
-更多：[v1.0.0 更新日志](CHANGELOG.md) · [README](README.md) · [在线试玩（发布地址）](https://qxc991.github.io/improved-game/) · [原声带试听室（发布地址）](https://qxc991.github.io/improved-game/audio.html)
+更多：[v1.1.0 更新日志](CHANGELOG.md) · [README](README.md) · [在线试玩（发布地址）](https://qxc991.github.io/improved-game/) · [原声带试听室（发布地址）](https://qxc991.github.io/improved-game/audio.html)

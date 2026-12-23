@@ -1,6 +1,6 @@
 {
   "name": "qingyu-between-sun-and-rain",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "《晴雨之间》— a cozy WebGL slice-of-life love story between sun and rain.",
   "type": "module",

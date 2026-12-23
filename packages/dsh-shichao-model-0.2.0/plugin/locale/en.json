@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Shichao Memory",
+    "description": "Books are markdown files under the configured data root; the filename is the title. Locks a work/life drawer by working directory, surfaces a few books per question, and exposes sc_* tools to write, search and read."
+  }
+}

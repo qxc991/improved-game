@@ -27,7 +27,7 @@ async function boot() {
     const sample = '晴雨小筑风铃公园晨星创意朝露菜场晴日超市听海栈道海风小铺晴雨广场AURORA创意早晨好';
     await Promise.race([
       Promise.all([document.fonts.load('700 48px "LXGW WenKai"', sample), document.fonts.load('400 22px "LXGW WenKai"', sample)]).catch(() => {}),
-      sleep(2600),
+      sleep(700),
     ]);
   } catch {}
 
@@ -38,7 +38,9 @@ async function boot() {
     setLoading(82, LOADING_TIPS[3]);
     ui = new GameUI(game);
     game.attachUI(ui);
-    await Promise.race([document.fonts.ready.catch(() => {}), sleep(1300)]);
+    // Never hold the town behind a slow font download: font-display: swap lets the
+    // interface update as soon as the two compact font files arrive.
+    await Promise.race([document.fonts.ready.catch(() => {}), sleep(280)]);
     setLoading(96, '快好了，再等一小朵云的时间。');
     game.mode = 'menu';
     document.body.classList.remove('is-loading');
@@ -46,12 +48,12 @@ async function boot() {
     ui.enterLanding({ saves: game.getSaveSummaries(), lastCharacter: game.lastCharacter });
     game.run();
     setLoading(100, '欢迎来到晴雨小镇。');
-    await sleep(420);
+    await sleep(140);
     clearInterval(tipTimer);
     const loading = $('loading-screen');
-    loading.classList.add('is-done'); setTimeout(() => loading.classList.add('hidden'), 950);
+    loading.classList.add('is-done'); setTimeout(() => loading.classList.add('hidden'), 600);
     window.__qingyuReady = true;
-    console.info('[晴雨之间] ready · v1.0.0');
+    console.info('[晴雨之间] ready · v1.1.0');
   } catch (err) {
     clearInterval(tipTimer);
     console.error('[boot] failed', err);

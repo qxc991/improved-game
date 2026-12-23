@@ -209,6 +209,72 @@ async function main() {
     const z1 = (await snap(desktop)).player.z;
     check('按 W 向北移动，纵深坐标变化', z1 - z0 < -1, `Δz=${(z1 - z0).toFixed(2)}`);
 
+    /* ---------- 桌面：第一人称 / 第三人称 ---------- */
+    console.log('\n[桌面] 视角切换');
+    st = await snap(desktop);
+    check('默认进入第一人称视角', st.viewMode === 'first', JSON.stringify(st.viewMode));
+    const firstHidden = await desktop.evaluate(() => window.__qingyu.game.playerRig.root.visible === false);
+    check('第一人称下自身模型隐藏', firstHidden);
+    const compVisible = await desktop.evaluate(() => !!window.__qingyu.game.companionRig && window.__qingyu.game.companionRig.root.visible === true);
+    check('第一人称下同伴模型仍可见', compVisible);
+    const fovFirst = await desktop.evaluate(() => window.__qingyu.game.camera.fov);
+    check('第一人称垂直 FOV 约 68', Math.abs(fovFirst - 68) < 1.5, `fov=${fovFirst}`);
+    const northDir = await desktop.evaluate(() => { const g = window.__qingyu.game; const ry = g.camera.rotation.y; return { fx: -Math.sin(ry), fz: -Math.cos(ry) }; });
+    check('第一人称相机朝北（与移动方向一致）', Math.abs(northDir.fz + 1) < 1e-6 && Math.abs(northDir.fx) < 1e-6, JSON.stringify(northDir));
+
+    // 转向后按 W 应朝视线方向（面朝东 +x）移动；先找一块东向无障碍的空地
+    const spot = await desktop.evaluate(() => {
+      const g = window.__qingyu.game;
+      const cands = [[-24, 39.65], [-12, 30], [0, 24], [12, 30], [-12, 12], [12, 12], [-24, 24], [24, 24], [0, 18]];
+      return cands.find(([x, z]) => g.world.canStand(x, z) && g.world.canStand(x + 3, z) && g.world.canStand(x + 6, z)) || null;
+    });
+    check('找到东向无障碍的测试空地', !!spot, JSON.stringify(spot));
+    if (spot) {
+      await desktop.evaluate(([x, z]) => { window.__qingyu.teleport(x, z, Math.PI / 2); window.__qingyu.setYaw(Math.PI / 2); }, spot);
+      await sleep(120);
+      const eastDir = await desktop.evaluate(() => { const g = window.__qingyu.game; const ry = g.camera.rotation.y; return { fx: -Math.sin(ry), fz: -Math.cos(ry) }; });
+      check('第一人称相机朝东（视线与 yaw 一致）', Math.abs(eastDir.fx - 1) < 1e-6 && Math.abs(eastDir.fz) < 1e-6, JSON.stringify(eastDir));
+      const st0 = await snap(desktop);
+      const x0 = st0.player.x;
+      await desktop.keyboard.down('w');
+      await sleep(800);
+      await desktop.keyboard.up('w');
+      await sleep(150);
+      const x1 = (await snap(desktop)).player.x;
+      check('第一人称按 W 朝视线方向（东）移动', x1 - x0 > 1, `Δx=${(x1 - x0).toFixed(2)} yaw=${st0.yaw.toFixed(3)}`);
+      await desktop.evaluate(() => window.__qingyu.setYaw(Math.PI));
+    }
+
+    // 调试 API 转头
+    const yaw0 = (await snap(desktop)).yaw;
+    await desktop.evaluate(() => window.__qingyu.turn(0.4, 0.1));
+    const afterTurn = await snap(desktop);
+    check('turn() 调试接口更新 yaw/pitch', Math.abs(afterTurn.yaw - yaw0 - 0.4) < 1e-6 && Math.abs(afterTurn.pitch - 0.1) < 1e-6, JSON.stringify(afterTurn));
+    await desktop.evaluate(() => window.__qingyu.setPitch(0));
+
+    // V 键切换到第三人称，自身模型可见；再切回第一人称
+    await desktop.keyboard.press('v');
+    st = await snap(desktop);
+    const thirdVisible = await desktop.evaluate(() => window.__qingyu.game.playerRig.root.visible === true);
+    check('按 V 切到第三人称且模型可见', st.viewMode === 'third' && thirdVisible, JSON.stringify(st));
+    const thirdAngle = await desktop.evaluate(() => { const g = window.__qingyu.game; return { rig: g.playerRig.root.rotation.y, angle: g.player.angle, yaw: g.yaw }; });
+    check('第三人称模型朝向与视线一致', Math.abs(thirdAngle.rig - thirdAngle.yaw) < 1e-6 && Math.abs(thirdAngle.angle - thirdAngle.yaw) < 1e-6, JSON.stringify(thirdAngle));
+    await desktop.keyboard.press('v');
+    st = await snap(desktop);
+    check('再按 V 切回第一人称', st.viewMode === 'first' && await desktop.evaluate(() => window.__qingyu.game.playerRig.root.visible === false), JSON.stringify(st));
+
+    // 设置面板中的视角切换按钮
+    await desktop.evaluate(() => window.__qingyu.game.setViewMode('third'));
+    await desktop.locator('[data-open="settings"]').click();
+    await sleep(300);
+    const segBtns = await desktop.locator('.seg-btn').count();
+    check('设置面板出现第一/第三人称切换按钮', segBtns === 2, `buttons=${segBtns}`);
+    await desktop.locator('.seg-btn[data-cam="first"]').click();
+    st = await snap(desktop);
+    check('设置面板切回第一人称', st.viewMode === 'first', JSON.stringify(st));
+    await desktop.click('#modal-close');
+    await sleep(200);
+
     /* ---------- 桌面：一次真实待办活动 ---------- */
     console.log('\n[桌面] 真实待办活动');
     await placeNear(desktop, 'clock-in');

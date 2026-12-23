@@ -42,12 +42,12 @@ THE SOFTWARE.
 
 - **版权**：© LXGW
 - **许可**：SIL Open Font License, Version 1.1（SIL OFL 1.1）
-- **仓库内文件**：`assets/fonts/lxgw-wenkai/*.woff2`（400 与 700 两档的 woff2 子集），以及 `assets/fonts/LICENSE-lxgw-wenkai.txt`
+- **仓库内文件**：`assets/fonts/lxgw-wenkai/lxgw-wenkai-regular.woff2`、`lxgw-wenkai-bold.woff2`（按项目用字裁出的 400 / 700 两档 woff2 子集），以及 `assets/fonts/LICENSE-lxgw-wenkai.txt`
 - **用途**：中文正文、标题与界面字；`world.js` 的 CanvasTexture 招牌文字也使用该字体。
-- **来源**：LXGW WenKai（霞鹜文楷）项目；字体文件与 OFL 原文来自 npm 包 `lxgw-wenkai-webfont`（1.7.0）。
+- **来源**：LXGW WenKai（霞鹜文楷）项目；完整字体文件来自 npm 包 `@fontsource/lxgw-wenkai`（5.3.1，取其 500 / 700 外观字重），OFL 原文来自 `lxgw-wenkai-webfont`（1.7.0）。
 - **许可原文**：[`assets/fonts/LICENSE-lxgw-wenkai.txt`](assets/fonts/LICENSE-lxgw-wenkai.txt)
 
-字体文件由 `tools/build_fonts.py` 按项目实际用字挑选并**原样复制**（woff2 子集来自字体包，未改字形轮廓），再写入 `css/fonts.css`。按 OFL 1.1，字体可随软件一起分发，但不得单独出售字体本身，且须保留版权与许可声明。
+字体文件由 `tools/build_fonts.py` 按项目实际用字，使用 fontTools 对完整字体做子集化（不改字形轮廓；未修改保留名称声明），把 500 字重用作正文、700 字重用作粗体，再写入 `css/fonts.css`。按 OFL 1.1，字体可随软件一起分发，但不得单独出售字体本身，且须保留版权与许可声明。
 
 ### Cormorant Garamond — SIL Open Font License 1.1
 
@@ -69,6 +69,8 @@ THE SOFTWARE.
 | **playwright-core** 1.66.1 | Apache-2.0 | 列于 `package.json` 的 devDependencies；仅用于通过本机 Edge / Chromium 运行 `tools/smoke-test.mjs` 冒烟测试（可由 `EDGE_PATH` 指定浏览器）。许可证字段见该包的 `package.json`。 |
 | **lameenc** 1.9.0 | LGPL-3.0-or-later | Python 包，仅由 `tools/generate_audio.py` 在生成 MP3 时导入；不随站点运行分发。使用者通过 pip 在本地安装（`.local/` 与 `node_modules/` 均被 `.gitignore` 忽略，不随仓库分发）。 |
 | **numpy** | BSD-3-Clause | Python 包，仅由 `tools/generate_audio.py` 用于音频合成与数组处理；使用者通过 pip 在本地安装。 |
+| **fonttools** 4.69.1 | MIT | Python 包，仅由 `tools/build_fonts.py` 在生成 woff2 子集时使用；不随站点运行分发。 |
+| **brotli** 1.2.1（Python 包） | MIT | Python 包，fontTools 写出 woff2 压缩需要的 Brotli 绑定；仅构建时使用。 |
 | **three**（npm 包）0.170.0 | MIT | 开发依赖，对应 `vendor/` 中的本地运行时副本；亦供测试与工具使用。 |
 | **lxgw-wenkai-webfont** 1.7.0、**@fontsource-variable/cormorant-garamond** 5.3.1、**@fontsource/lxgw-wenkai** 5.3.1 | SIL OFL 1.1 | 字体来源包，仅 `tools/build_fonts.py` 使用；最终加载的是 `assets/fonts/` 下的 woff2 子集，许可原文见上一节。 |
 

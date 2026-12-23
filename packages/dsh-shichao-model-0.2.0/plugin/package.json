@@ -1,0 +1,23 @@
+{
+  "name": "@local/dsh-shichao",
+  "displayName": "拾潮",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "拾潮：本地文件系统记忆。书是 md，书名是文件名，工作与生活两个抽屉。",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "vec.js",
+    "cordis.patch.yml",
+    "locale/*.json"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
