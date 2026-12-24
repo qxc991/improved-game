@@ -42,8 +42,8 @@ export class Game {
     /* renderer & scene */
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.lowPower, powerPreference: 'high-performance', alpha: false });
     // Three's synchronous shader-error readback can stall for seconds on some
-    // GPU drivers. Keep the diagnostics available with ?debug, skip on normal boots.
-    this.renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');
+    // GPU drivers. Keep diagnostics available with ?debug / ?debug=1, skip on normal boots.
+    this.renderer.debug.checkShaderErrors = location.search.includes('debug');
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.35 : 1.8));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -159,6 +159,7 @@ export class Game {
       if (this.playerRig) this.playerRig.root.rotation.y = this.yaw;
     }
     this._camPosReady = false;
+    this._snapCamera();
     this.ui?.updateHUD?.(true);
   }
   toggleView() { this.setViewMode(this.viewMode === 'first' ? 'third' : 'first'); }
@@ -614,11 +615,12 @@ export class Game {
   }
   _cameraParams() {
     const aspect = this.camera.aspect || 1; const portrait = aspect < 0.82; const short = window.innerHeight < 560;
+    // 第三人称为 2D 纸片人全身取景：机位贴近角色身后、视线落在腰胯高度，保证头脚完整入镜。
     return portrait
-      ? { fov: 56, height: 7.25, back: 15.0, lookBack: 8.2, lookY: 3.3, side: 0 }
+      ? { fov: 52, height: 1.9, back: 5.2, lookBack: 1.2, lookY: 1.05, side: 0 }
       : short
-        ? { fov: 58, height: 6.7, back: 13.3, lookBack: 8.0, lookY: 3.25, side: 0 }
-        : { fov: 48, height: 6.45, back: 12.85, lookBack: 8.3, lookY: 3.25, side: 0 };
+        ? { fov: 46, height: 1.85, back: 4.4, lookBack: 1.3, lookY: 1.05, side: 0 }
+        : { fov: 42, height: 1.9, back: 4.6, lookBack: 1.4, lookY: 1.05, side: 0 };
   }
   _updateCamera(dt, snap = false) {
     const s = this.state; if (!s) return; const p = this.player; const gy = this.world.groundHeightAt(p.x, p.z);
@@ -627,9 +629,9 @@ export class Game {
       this.camera.fov = FIRST_PERSON.fov; this.camera.updateProjectionMatrix();
       this.camera.position.set(p.x, gy + FIRST_PERSON.eyeHeight + bob, p.z);
       // Movement/save yaw uses player.angle: yaw=π is north. A Three camera
-      // looks down local -Z, so its Y rotation is half a turn ahead of that
+      // looks down local -Z, so its Y rotation is half a turn behind that
       // convention: camera forward = (-sin ry, -cos ry) = (sin yaw, cos yaw).
-      this.camera.rotation.set(this.pitch, this.yaw + Math.PI, 0);
+      this.camera.rotation.set(this.pitch, this.yaw - Math.PI, 0);
       return;
     }
     const par = this._cameraParams();
@@ -845,9 +847,9 @@ export class Game {
     window.__qingyu = {
       get game() { return game; }, get state() { return game.state; },
       start: (id, opts = {}) => game.startCharacter(id, opts),
-      teleport: (x, z, angle) => { if (!game.state) return; game.player.x = x; game.player.z = z; if (angle !== undefined) { game.player.angle = angle; game.yaw = angle; } game.velocity.set(0, 0); if (game.playerRig) { game.playerRig.root.position.set(x, game.world.groundHeightAt(x, z), z); if (angle !== undefined) game.playerRig.root.rotation.y = angle; } game.currentZoneId = null; game._camPosReady = false; },
+      teleport: (x, z, angle) => { if (!game.state) return; game.player.x = x; game.player.z = z; if (angle !== undefined) { game.player.angle = angle; game.yaw = angle; } game.velocity.set(0, 0); if (game.playerRig) { game.playerRig.root.position.set(x, game.world.groundHeightAt(x, z), z); if (angle !== undefined) game.playerRig.root.rotation.y = angle; } game.currentZoneId = null; game._camPosReady = false; game._snapCamera(); },
       setViewMode: (m) => game.setViewMode(m),
-      setYaw: (rad) => { if (!game.state) return; game.yaw = rad; game.player.angle = rad; if (game.playerRig) game.playerRig.root.rotation.y = rad; },
+      setYaw: (rad) => { if (!game.state) return; game.yaw = rad; game.player.angle = rad; if (game.playerRig) game.playerRig.root.rotation.y = rad; game._snapCamera(); },
       setPitch: (rad) => { game.pitch = clamp(rad, -FIRST_PERSON.pitchLimit, FIRST_PERSON.pitchLimit); },
       turn: (dYaw, dPitch) => game._applyLook(dYaw, dPitch),
       placeNear: (targetId, back = 0.6) => { if (!game.state) return null; const t = game._debugTargetPosition(targetId); if (!t) return null; const p = game._findStandPoint(t.x, t.z, t.reach - back); if (!p) return null; game.player.x = p.x; game.player.z = p.z; game.velocity.set(0, 0); if (game.playerRig) game.playerRig.root.position.set(p.x, game.world.groundHeightAt(p.x, p.z), p.z); game.currentZoneId = null; game._camPosReady = false; return p; },

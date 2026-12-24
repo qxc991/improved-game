@@ -53,7 +53,7 @@ async function boot() {
     const loading = $('loading-screen');
     loading.classList.add('is-done'); setTimeout(() => loading.classList.add('hidden'), 600);
     window.__qingyuReady = true;
-    console.info('[晴雨之间] ready · v1.1.0');
+    console.info('[晴雨之间] ready · v1.2.0');
   } catch (err) {
     clearInterval(tipTimer);
     console.error('[boot] failed', err);

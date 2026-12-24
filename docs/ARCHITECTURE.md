@@ -12,7 +12,8 @@ index.html
        ├─ js/game.js                Game：状态机、时钟、移动、交互、存档、昼夜
        │    ├─ js/world.js          buildWorld(scene)：3D 小镇、碰撞、海面/雨湿
        │    ├─ js/sky.js            SkySystem：天光关键帧、天气混合、云雨星月
-       │    ├─ js/characters.js     createHuman / updateHumanRig：程序化 3D 角色
+       │    ├─ js/characters.js     createHuman / updateHumanRig：2D 立绘纸片人 Sprite rig
+       │    ├─ js/character-art.js  全身立绘 SVG：睁眼/眨眼/步态 A/B 四帧贴图缓存
        │    ├─ js/content.js        纯数据与查表函数（被几乎所有模块引用）
        │    └─ js/audio.js          AudioEngine：BGM / 环境声 / 音效
        ├─ js/ui.js                  GameUI：HUD、对话、活动卡、手账、弹窗、小地图
@@ -33,7 +34,8 @@ index.html
 | `js/audio.js` | 读取 `assets/audio/manifest.json`；维护 BGM / 环境声 / 音效的 HTMLAudio 池；按地点、时间、天气计算目标音量并逐帧平滑；试听时 duck；静音与音量 | `class AudioEngine`：`init()`、`start(zone)`、`setScene()`、`updateEnvironment()`、`update(dt)`、`playSfx()` |
 | `js/ui.js` | 所有 DOM 交互：标题屏角色卡、HUD 缓存刷新、任务列表、对话打字机、活动卡进度、结算、手账/公告/更新/设置/气象/原声带弹窗、Canvas 小地图 | `class GameUI`，由 `Game.attachUI(ui)` 注入 |
 | `js/art.js` | 内联 SVG：图标表（`icon()`）、两位主角与 NPC 的立绘（`portraitSVG()`）；不加载位图 | 被 `ui.js`、`audio-gallery.js` 引用 |
-| `js/characters.js` | 用 Three.js 基础几何体拼出两位主角与 NPC 的 3D 身体、头发与配件；`updateHumanRig()` 驱动走路摆动、呼吸与疲惫姿态 | `createHuman(id)`、`updateHumanRig(rig, opts)`、`attachNameTag()` |
+| `js/characters.js` | 把 `character-art.js` 生成的透明底全身立绘放进始终面向镜头的 Sprite（2.5D billboard）；脚下椭圆投影，`updateHumanRig()` 驱动呼吸、眨眼、两帧步态与纸片轻摆 | `createHuman(id)`、`updateHumanRig(rig, opts)`、`attachNameTag()` |
+| `js/character-art.js` | 按角色配色分层绘制 SVG 全身立绘，光栅化成睁眼 / 闭眼 / 步态 A / 步态 B 四帧 CanvasTexture 并按角色缓存，无外部图片素材 | `fullBodySVG()`、`getCharacterArt()` |
 | `js/audio-gallery.js` | `audio.html` 的试听室：从 manifest 渲染卡片与播放器，管理播放互斥、进度拖动与小音效试听 | 设置 `window.__soundtrackReady` |
 | `css/*.css` | `main.css` 标题屏、`game.css` HUD 与弹窗、`audio.css` 试听室、`fonts.css` 由构建脚本生成的 `@font-face` 子集 | — |
 | `tools/*` | `serve.mjs` 零依赖静态服务器（Range）；`generate_audio.py` 合成声音并写 manifest；`build_fonts.py` 生成字体子集与 `css/fonts.css`；`smoke-test.mjs` 冒烟测试 | 见 README 的「开发脚本」 |
@@ -41,7 +43,7 @@ index.html
 
 ## 启动与标题屏
 
-`main.js` 先 `await audio.init()`（只读 manifest、创建静音 Audio 池，不播放），然后等文楷字体就绪（带超时），再 `new Game({ canvas, audio })`：构造 `WebGLRenderer`、`buildWorld(scene)`、`SkySystem`，为每个 NPC 创建 3D 形象；接着 `new GameUI(game)` 并 `game.attachUI(ui)`，进入 `mode = 'menu'`。此时每一帧都是“标题屏镜头”：`sky.update()` 与 `world.update()` 仍会运行，但 `state` 为 `null`。`game.getSaveSummaries()` 读两位主角的存档，`ui.enterLanding()` 画出角色卡与“继续 / 开始”按钮。
+`main.js` 先 `await audio.init()`（只读 manifest、创建静音 Audio 池，不播放），然后等文楷字体就绪（带超时），再 `new Game({ canvas, audio })`：构造 `WebGLRenderer`、`buildWorld(scene)`、`SkySystem`，为每个 NPC 创建 2D 立绘 Sprite；接着 `new GameUI(game)` 并 `game.attachUI(ui)`，进入 `mode = 'menu'`。此时每一帧都是“标题屏镜头”：`sky.update()` 与 `world.update()` 仍会运行，但 `state` 为 `null`。`game.getSaveSummaries()` 读两位主角的存档，`ui.enterLanding()` 画出角色卡与“继续 / 开始”按钮。
 
 点击「开始 / 继续」→ `startCharacter(id, { fresh })`：若 `fresh` 或无存档则 `_createState(id)`，否则 `_loadSave(id)`；在点击手势内调用 `audio.start()` 以符合浏览器自动播放策略；淡出后 `_applyState()`，然后淡入。
 

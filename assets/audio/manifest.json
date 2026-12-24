@@ -1,7 +1,7 @@
 {
   "title": "晴雨之间 · 原创原声带",
   "subtitle": "Between Sun & Rain — Original Soundtrack",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "sampleRate": 32000,
   "note": "All audio is synthesised from scratch by tools/generate_audio.py. No samples or third-party recordings.",
   "tracks": [

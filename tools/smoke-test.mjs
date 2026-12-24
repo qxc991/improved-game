@@ -219,6 +219,8 @@ async function main() {
     check('第一人称下同伴模型仍可见', compVisible);
     const fovFirst = await desktop.evaluate(() => window.__qingyu.game.camera.fov);
     check('第一人称垂直 FOV 约 68', Math.abs(fovFirst - 68) < 1.5, `fov=${fovFirst}`);
+    const shaderCheck = await desktop.evaluate(() => window.__qingyu.game.renderer.debug.checkShaderErrors);
+    check('默认关闭着色器同步错误检查（?debug 开启）', shaderCheck === false, `checkShaderErrors=${shaderCheck}`);
     const northDir = await desktop.evaluate(() => { const g = window.__qingyu.game; const ry = g.camera.rotation.y; return { fx: -Math.sin(ry), fz: -Math.cos(ry) }; });
     check('第一人称相机朝北（与移动方向一致）', Math.abs(northDir.fz + 1) < 1e-6 && Math.abs(northDir.fx) < 1e-6, JSON.stringify(northDir));
 
@@ -254,11 +256,14 @@ async function main() {
 
     // V 键切换到第三人称，自身模型可见；再切回第一人称
     await desktop.keyboard.press('v');
+    await sleep(150);
     st = await snap(desktop);
     const thirdVisible = await desktop.evaluate(() => window.__qingyu.game.playerRig.root.visible === true);
     check('按 V 切到第三人称且模型可见', st.viewMode === 'third' && thirdVisible, JSON.stringify(st));
     const thirdAngle = await desktop.evaluate(() => { const g = window.__qingyu.game; return { rig: g.playerRig.root.rotation.y, angle: g.player.angle, yaw: g.yaw }; });
     check('第三人称模型朝向与视线一致', Math.abs(thirdAngle.rig - thirdAngle.yaw) < 1e-6 && Math.abs(thirdAngle.angle - thirdAngle.yaw) < 1e-6, JSON.stringify(thirdAngle));
+    const thirdCam = await desktop.evaluate(() => { const g = window.__qingyu.game; const l = g._camLook, p = g._camPos; const dl = Math.hypot(l.x - p.x, l.z - p.z) || 1; const f = { x: Math.sin(g.yaw), z: Math.cos(g.yaw) }; return { look: { x: (l.x - p.x) / dl, z: (l.z - p.z) / dl }, f }; });
+    check('第三人称机位看向前方（沿 yaw 视线）', Math.abs(thirdCam.look.x - thirdCam.f.x) < 0.05 && Math.abs(thirdCam.look.z - thirdCam.f.z) < 0.05, JSON.stringify(thirdCam));
     await desktop.keyboard.press('v');
     st = await snap(desktop);
     check('再按 V 切回第一人称', st.viewMode === 'first' && await desktop.evaluate(() => window.__qingyu.game.playerRig.root.visible === false), JSON.stringify(st));

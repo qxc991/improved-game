@@ -4,7 +4,7 @@
 export const GAME_META = {
   title: '晴雨之间',
   english: 'BETWEEN SUN & RAIN',
-  version: '1.1.0',
+  version: '1.2.0',
   tagline: '把平凡的一天，过成想珍藏的天气。',
   subtitle: '一场关于两个人、六处烟火与七种天空的慢生活纯爱物语。',
   savedAt: '2026.12.23',
@@ -652,6 +652,16 @@ export function formatClock(hours) {
 
 export const ANNOUNCEMENTS = [
   {
+    id: 'v120-art', date: '2026.12.24', tag: '今日更新 · 立绘小镇', tone: 'sky',
+    title: '大家都换上了手绘立绘',
+    lead: '小镇里的人，变成了绘本里走出来的样子。',
+    body: [
+      '这一次，知夏、晚晴和公园里的街坊邻居们，都换成了柔和绘本风的 2D 全身立绘。你转头时，他们会一直面向你站着，像站在明信片里的小人。',
+      '第一人称还是默认视角，按 V 或在设置里可以切回第三人称，看看自己的立绘和身旁的晚晴。移动、互动、待办与手账都和以前一样，只是人物更像插画了。',
+    ],
+    signature: '—— 晴雨小镇 · 手账小助手',
+  },
+  {
     id: 'opening', date: '2026.12.23', tag: '置顶 · 开镇公告', tone: 'coral',
     title: '欢迎来到晴雨小镇',
     lead: '亲爱的你，欢迎回家。',
@@ -677,6 +687,17 @@ export const ANNOUNCEMENTS = [
 ];
 
 export const CHANGELOG = [
+  {
+    version: '1.2.0',
+    date: '2026.12.24',
+    name: '立绘小镇',
+    tag: '人物改为 2D 纸片人',
+    summary: '两位主角与 6 位 NPC 全部换成柔和绘本风的 2D 全身立绘，在小镇里以始终面向镜头的纸片人呈现。',
+    groups: [
+      { label: '2D 立绘', items: ['8 位可见人物（林知夏、苏晚晴与 6 位 NPC）由代码绘制全身立绘：SVG 分层构图后光栅化为透明底贴图，保持原创绘本配色与各自辨识度', '立绘以始终面向镜头的 Sprite（2.5D billboard）站在地面，保留正确身高、碰撞、任务站位与头顶名牌；脚下加柔和椭圆投影', '待机有呼吸起伏、周期眨眼与轻微摆动；走路在左右腿/手臂交替的两帧步态间切换，配合上下起伏与左右轻摆；知夏的疲惫节奏、晚晴的元气姿态保留', '第一人称隐藏自身立绘，只显示同伴与 NPC；第三人称可以看到自己的 2D 立绘、同伴与周围人物；对话里的头像不受影响'] },
+      { label: '保留与兼容', items: ['默认第一人称、V 键 / 设置切换第三人称、鼠标与拖动 / 触屏转头、视线方向移动、俯仰限幅、E 互动、存档位置与朝向、手账与小地图等功能全部不变', 'createHuman / updateHumanRig / createNPC / createCompanion / attachNameTag 等接口与 rig.root / nameTag 契约保留，旧 3D 身体不再残留；场景、天空、建筑与天气系统沿用未改'] },
+    ],
+  },
   {
     version: '1.1.0',
     date: '2026.12.23',
