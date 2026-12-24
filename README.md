@@ -46,9 +46,9 @@
 
 *默认的第一人称：推开家门，院子、草地与晴雨小筑就在眼前。*
 
-![立绘小镇的角色们](docs/screenshots/16-characters.png)
+![晴雨之间 · 角色立绘阵容](docs/screenshots/16-characters.png)
 
-*立绘小镇：知夏、晚晴与 6 位街坊的 2D 全身立绘在广场上，脚下各有柔和的投影。*
+*2D 角色立绘阵容：林知夏、苏晚晴，与小满、陈伯、林婶、阿泽、乔乔、阿湛。*
 
 ![晨光里的晴雨小筑](docs/screenshots/02-home-morning.png)
 
